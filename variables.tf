@@ -18,6 +18,10 @@ variable "security_group" {
 variable "instance_type" {
   type        = string
   description = "Tipo de instancia a ser criada na AWS"
+  validation {
+    condition     = var.instance_type == "t3.medium"
+    error_message = "Somente são permitidas instâncias do tipo t3.medium."
+  }
 }
 
 variable "image_id" {

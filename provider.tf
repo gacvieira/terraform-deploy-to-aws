@@ -1,4 +1,5 @@
 terraform {
+  required_version = ">=1.2"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -13,8 +14,6 @@ terraform {
     use_lockfile = true
     encrypt = true
   }	
-
-  required_version = ">=1.2"
 }
 
 provider "aws" {

@@ -91,7 +91,6 @@ resource "aws_security_group" "k8s_security_group" {
 
   tags = {
     Name    = "GAVTech-Security-Group"
-    Managed = "by Terraform"
+    Managedby = "Terraform"
   }
 }
-
