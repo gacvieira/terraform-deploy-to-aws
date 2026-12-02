@@ -11,6 +11,6 @@ output "instance_ids" {
   value       = aws_instance.servers_k8s[*].id
 }
 
-output "bucket_name" {
-   value = aws_s3_bucket.meu_bucket.id
-}
+#output "bucket_name" {
+#   value = aws_s3_bucket.meu_bucket.id
+#}

@@ -6,14 +6,14 @@ terraform {
       version = "~> 5.92"
     }
   }
-  
-  backend "s3" {
+
+  /*   backend "s3" {
     bucket = "terraform-state-gacvieira"
     key    = "state/terraform.tfstate"
     region = "us-east-1"
     use_lockfile = true
     encrypt = true
-  }	
+  } */
 }
 
 provider "aws" {

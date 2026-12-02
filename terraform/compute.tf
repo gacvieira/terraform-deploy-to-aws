@@ -7,7 +7,7 @@ resource "aws_instance" "servers_k8s" {
   vpc_security_group_ids      = [aws_security_group.k8s_security_group.id]
 
   tags = {
-    Name    = "K8s-Server-${count.index + 1}"
+    Name      = "K8s-Server-${count.index + 1}"
     Managedby = "Terraform"
   }
 }
