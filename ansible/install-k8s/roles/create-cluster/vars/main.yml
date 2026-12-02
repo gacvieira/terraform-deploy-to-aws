@@ -1,0 +1,4 @@
+---
+# vars file for create-cluster
+default_url_calico: https://raw.githubusercontent.com/projectcalico/calico/v3.30.3/manifests/calico.yaml
+

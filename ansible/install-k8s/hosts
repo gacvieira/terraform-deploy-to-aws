@@ -1,0 +1,10 @@
+[k8s-master]
+3.81.145.132
+
+[k8s-workers]
+98.80.67.202
+100.54.197.59
+
+[k8s-workers:vars]
+K8S_MASTER_NODE_IP=172.31.35.11
+K8S_API_SECURE_PORT=6443

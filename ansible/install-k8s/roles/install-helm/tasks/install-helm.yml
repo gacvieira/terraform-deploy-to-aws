@@ -1,0 +1,30 @@
+- name: Check if helm exists
+  command: helm version --short
+  register: helm_check
+  ignore_errors: true
+  changed_when: false
+
+- name: Install Helm
+  shell: |
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  when: helm_check.rc != 0
+  register: helm_result
+
+- name: Check Helm version
+  command: helm version
+  register: helm_version
+  changed_when: false
+
+- debug:
+    var: helm_version.stdout
+
+      #- name: Add Prometheus repository
+      #command: helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+      #register: repo_add
+      #changed_when: "'already exists' not in repo_add.stderr"
+
+    #- name: Add Grafana repository
+    #  command: helm repo add grafana https://grafana.github.io/helm-charts
+    #  register: grafana_repo
+    #  changed_when: "'already exists' not in grafana_repo.stderr"
+

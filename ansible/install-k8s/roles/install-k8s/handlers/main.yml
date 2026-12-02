@@ -1,0 +1,12 @@
+---
+# handlers file for install-k8s
+- name: Restart containerd
+  service:
+    name: containerd
+    state: restarted
+    
+- name: Restart kubelet
+  service:
+    name: kubelet
+    state: restarted
+    

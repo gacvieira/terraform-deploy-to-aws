@@ -1,0 +1,4 @@
+---
+# tasks file for install-helm
+- include_tasks: install-helm.yml
+- include_tasks: install-monit-tools.yml
