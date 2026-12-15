@@ -136,7 +136,25 @@ aws ssm get-parameters \
 
 ### 4. Provisione a infraestrutura
 
+Faça o clone do projeto no Github.
+
+```bash
+git clone https://github.com/gacvieira/terraform-deploy-to-aws.git
+cd terraform-deploy-to-aws
+```
 Execute os comandos no diretório que contém os arquivos `.tf`:
+
+Arquivos do Terraform
+
+| Arquivo | Descrição |
+|---|---|
+| provider.tf | Informações do provider utilizado |
+| compute.tf | Informações de computação/servidores |
+| security.tf | Configurações do Security Group |
+| variables.tf | Definições das variavéis |
+| terraform.tfvars | Definições dos valores das variavéis |
+| output.tf | Definições de outputs |
+
 
 ```bash
 terraform init       # baixa os providers

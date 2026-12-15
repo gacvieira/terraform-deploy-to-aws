@@ -37,5 +37,5 @@ variable "key_name" {
 variable "instance_count" {
   type        = number
   description = "Quantidade de instancias a serem criadas"
-  default     = "1"
+  default     = "2"
 }
