@@ -140,11 +140,8 @@ Faça o clone do projeto no Github.
 
 ```bash
 git clone https://github.com/gacvieira/terraform-deploy-to-aws.git
-cd terraform-deploy-to-aws
 ```
-Execute os comandos no diretório que contém os arquivos `.tf`:
-
-Arquivos do Terraform
+Lista dos Arquivos do Terraform
 
 | Arquivo | Descrição |
 |---|---|
@@ -155,16 +152,18 @@ Arquivos do Terraform
 | terraform.tfvars | Definições dos valores das variavéis |
 | output.tf | Definições de outputs |
 
+Execute os comandos no diretório que contém os arquivos `.tf`:
 
 ```bash
-terraform init       # baixa os providers
-terraform fmt        # format os arquivos do diretório corrente do terraform 
-terraform validate   # valida a sintaxe
-terraform plan       # mostra o que será criado
-terraform apply      # cria os recursos (confirme com "yes")
+$ cd terraform-deploy-to-aws
+$ terraform init       # baixa os providers
+$ terraform fmt        # format os arquivos do diretório corrente do terraform 
+$ terraform validate   # valida a sintaxe
+$ terraform plan       # mostra o que será criado
+$ terraform apply      # cria os recursos (confirme com "yes")
 ```
 
-### 5. Verifique as instâncias
+### 5. Verifique as instâncias criadas.
 
 ```bash
 aws ec2 describe-instances \
