@@ -1,4 +1,4 @@
-# ?? Cluster Kubernetes na AWS com Terraform e Ansible
+# Cluster Kubernetes na AWS com Terraform e Ansible
 
 ![Terraform](https://img.shields.io/badge/Terraform-1.12-844FBA?logo=terraform&logoColor=white)
 ![Ansible](https://img.shields.io/badge/Ansible-2.17-EE0000?logo=ansible&logoColor=white)
@@ -6,22 +6,29 @@
 ![AWS](https://img.shields.io/badge/AWS-EC2-FF9900)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white)
 
-Provisionamento de um cluster Kubernetes com **kubeadm** na **Amazon AWS**, usando **Terraform** (Infraestrutura como Código) e **Ansible** (Gerenciamento de Configuração), com o objetivo final de publicar uma aplicação no cluster.
+Provisionamento de um cluster Kubernetes com **kubeadm** na **AWS**, usando **Terraform** para criar a infraestrutura (IaC) e **Ansible** para configurar os servidores. O objetivo final Ã© publicar uma aplicaÃ§Ã£o no cluster.
 
-## ?? Índice
+> [!ALERTA]
+> Os recursos criados **geram cobranÃ§a** na sua conta AWS. Ao terminar os testes, [destrua o ambiente](#destruindo-o-ambiente).
 
-- [Arquitetura](#-arquitetura)
-- [Tecnologias](#-tecnologias)
-- [Pré-requisitos](#-pré-requisitos)
-- [Etapa 1: Infraestrutura com Terraform](#-etapa-1-infraestrutura-com-terraform)
-- [Destruindo o ambiente](#-destruindo-o-ambiente)
-- [Referências](#-referências)
+## Ãndice
 
-## ?? Arquitetura
+- [Arquitetura](#arquitetura)
+- [Tecnologias](#tecnologias)
+- [PrÃ©-requisitos](#prÃ©-requisitos)
+- [Etapa 1: Infraestrutura com Terraform](#etapa-1-infraestrutura-com-terraform)
+- [Etapa 2: ConfiguraÃ§Ã£o com Ansible](#etapa-2-configuraÃ§Ã£o-com-ansible)
+- [Verificando o cluster](#verificando-o-cluster)
+- [SoluÃ§Ã£o de problemas](#soluÃ§Ã£o-de-problemas)
+- [Destruindo o ambiente](#destruindo-o-ambiente)
+- [PrÃ³ximos passos](#prÃ³ximos-passos)
+- [ReferÃªncias](#referÃªncias)
+
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    U["?? Sua máquina<br/>Terraform + Ansible"] --> AWS
+    U["Sua mÃ¡quina<br/>Terraform + Ansible"]
     subgraph AWS["AWS (us-east-1)"]
         CP["Control Plane<br/>t3.medium"]
         W1["Worker 1<br/>t3.medium"]
@@ -29,40 +36,42 @@ flowchart LR
         CP --- W1
         CP --- W2
     end
+    U -- "Terraform (API da AWS)" --> AWS
+    U -- "Ansible (SSH)" --> CP
+    U -- "Ansible (SSH)" --> W1
+    U -- "Ansible (SSH)" --> W2
 ```
 
 | Item | Valor |
 |---|---|
-| Instâncias | 3 x EC2 `t3.medium` (1 control plane e 2 workers) |
-| Região | `us-east-1` |
+| InstÃ¢ncias | 3 x EC2 `t3.medium` (1 control plane e 2 workers) |
+| RegiÃ£o | `us-east-1` |
 | Sistema operacional | Ubuntu 24.04 |
 | AMI | `ami-0b6c6ebed2801a5cb` |
 | Chave SSH | `ubuntu-ssh-key` |
 
-> [!WARNING]
-> Estes recursos **geram cobrança** na sua conta AWS. Ao terminar os testes, [destrua o ambiente](#-destruindo-o-ambiente).
+## Tecnologias
 
-## ?? Tecnologias
-
-| Ferramenta | Função |
+| Ferramenta | FunÃ§Ã£o |
 |---|---|
 | Terraform | Provisionamento da infraestrutura |
-| Ansible | Configuração dos servidores |
-| Kubeadm | Criação do cluster Kubernetes |
-| Docker | Containers |
+| Ansible | ConfiguraÃ§Ã£o dos servidores |
+| kubeadm | CriaÃ§Ã£o do cluster Kubernetes |
+| containerd | Runtime de containers |
 | Calico | Rede dos pods (CNI) |
 
-## ? Pré-requisitos
+## PrÃ©-requisitos
 
 ### Ambiente local
 
-- Ubuntu 24.04 ou superior (pode ser via WSL)
+- Ubuntu 24.04 (nativo ou via WSL)
 - [Terraform](https://developer.hashicorp.com/terraform/install) 1.12
-- [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html) (ansible-core) 2.17.14
-- Python 3.10 a 3.12 (exigido pelo ansible-core 2.17)
+- [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html) (`ansible-core`) 2.17.14
+- Python 3.10 a 3.12 (exigido pelo `ansible-core` 2.17)
 - [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+- Git
 
-Confira as versões instaladas:
+Confira as versÃµes instaladas:
 
 ```bash
 terraform version
@@ -73,22 +82,22 @@ aws --version
 
 ### Conta AWS
 
-- Usuário IAM com [acesso programático](https://docs.aws.amazon.com/cli/latest/userguide/cli-authentication-user.html) e permissão para criar os recursos do projeto
-- Par de chaves SSH chamado `ubuntu-ssh-key` na região `us-east-1`
+- UsuÃ¡rio IAM com [acesso programÃ¡tico](https://docs.aws.amazon.com/cli/latest/userguide/cli-authentication-user.html) e permissÃ£o para criar os recursos do projeto
+- Par de chaves SSH chamado `ubuntu-ssh-key` na regiÃ£o `us-east-1` (veja como criar no [passo 2](#2-crie-a-chave-ssh))
 
-## ?? Etapa 1: Infraestrutura com Terraform
+## Etapa 1: Infraestrutura com Terraform
 
 ### 1. Autentique o AWS CLI
 
-Escolha **uma** das opções.
+Escolha **uma** das opÃ§Ãµes.
 
-**Opção 1: configuração interativa**
+**OpÃ§Ã£o 1: configuraÃ§Ã£o interativa**
 
 ```bash
 aws configure
 ```
 
-**Opção 2: variáveis de ambiente** (valem apenas para o terminal atual)
+**OpÃ§Ã£o 2: variÃ¡veis de ambiente** (valem apenas para o terminal atual)
 
 ```bash
 export AWS_ACCESS_KEY_ID="SUA_ACCESS_KEY_ID"
@@ -96,18 +105,18 @@ export AWS_SECRET_ACCESS_KEY="SUA_SECRET_ACCESS_KEY"
 export AWS_DEFAULT_REGION="us-east-1"
 ```
 
-Valide a autenticação:
+Valide a autenticaÃ§Ã£o:
 
 ```bash
 aws sts get-caller-identity
 ```
 
-> [!CAUTION]
-> Nunca envie suas credenciais ou o arquivo `.pem` para o repositório.
+> [!ALERTA]
+> Nunca envie para o repositÃ³rio suas credenciais, o arquivo `.pem` ou os arquivos de estado do Terraform (`*.tfstate`).
 
 ### 2. Crie a chave SSH
 
-Pule este passo se a chave já existir.
+Pule este passo se a chave jÃ¡ existir na AWS **e** vocÃª tiver o arquivo `.pem`.
 
 ```bash
 mkdir -p ~/.ssh
@@ -119,12 +128,12 @@ aws ec2 create-key-pair \
 chmod 400 ~/.ssh/ubuntu-ssh-key.pem
 ```
 
-> [!NOTE]
-> Se usar outro nome para a chave, atualize-o nas configurações do Terraform **e** do Ansible.
+> [!ATENÃ‡ÃƒO]
+> Se usar outro nome para a chave, atualize-o nas configuraÃ§Ãµes do Terraform **e** do Ansible.
 
 ### 3. Confira a AMI (opcional)
 
-IDs de AMI variam por região, e novas imagens são publicadas com o tempo. Para consultar a imagem mais recente do Ubuntu 24.04:
+IDs de AMI variam por regiÃ£o, e novas imagens sÃ£o publicadas com o tempo. Para consultar a imagem mais recente do Ubuntu 24.04:
 
 ```bash
 aws ssm get-parameters \
@@ -136,40 +145,41 @@ aws ssm get-parameters \
 
 ### 4. Provisione a infraestrutura
 
-Faça o clone do projeto no Github.
+Clone o projeto:
 
 ```bash
 git clone https://github.com/gacvieira/terraform-deploy-to-aws.git
+cd terraform-deploy-to-aws
 ```
-Lista dos Arquivos do Terraform
 
-| Arquivo | Descrição |
+Arquivos do Terraform:
+
+| Arquivo | DescriÃ§Ã£o |
 |---|---|
-| provider.tf | Informações do provider utilizado |
-| compute.tf | Informações de computação/servidores |
-| security.tf | Configurações do Security Group |
-| variables.tf | Definições das variavéis |
-| terraform.tfvars | Definições dos valores das variavéis |
-| output.tf | Definições de outputs |
+| `provider.tf` | ConfiguraÃ§Ã£o do provider |
+| `compute.tf` | Servidores (EC2) |
+| `security.tf` | Security Group |
+| `variables.tf` | DeclaraÃ§Ã£o das variÃ¡veis |
+| `terraform.tfvars` | Valores das variÃ¡veis |
+| `output.tf` | DefiniÃ§Ã£o dos outputs |
 
-Execute os comandos no diretório que contém os arquivos `.tf`:
+No diretÃ³rio que contÃ©m os arquivos `.tf`, execute:
 
 ```bash
-$ cd terraform-deploy-to-aws
-$ terraform init       # baixa os providers
-$ terraform fmt        # format os arquivos do diretório corrente do terraform 
-$ terraform validate   # valida a sintaxe
-$ terraform plan       # mostra o que será criado
-$ terraform apply      # cria os recursos (confirme com "yes")
+terraform init       # baixa os providers
+terraform fmt        # formata os arquivos .tf
+terraform validate   # valida a configuraÃ§Ã£o
+terraform plan       # mostra o que serÃ¡ criado
+terraform apply      # cria os recursos (confirme com "yes")
 ```
 
-### 5. Verifique as instâncias criadas.
+### 5. Verifique as instÃ¢ncias
 
 ```bash
 aws ec2 describe-instances \
   --region us-east-1 \
   --filters "Name=instance-state-name,Values=running" \
-  --query 'Reservations[].Instances[].[InstanceId,InstanceType,PublicIpAddress]' \
+  --query 'Reservations[].Instances[].[InstanceId,InstanceType,PublicIpAddress,PrivateIpAddress]' \
   --output table
 ```
 
@@ -178,113 +188,164 @@ Para acessar um servidor:
 ```bash
 ssh -i ~/.ssh/ubuntu-ssh-key.pem ubuntu@<IP_PUBLICO>
 ```
-## ?? Etapa 2: Gestão de configuração com Ansible
 
-Após realizar o deploy da infraestrutura com o Terraform, é hora de realizar as configurações dentro das instancias, instalando os requisitos necessários para rodar um cluster Kubernetes via kubeadm. No Ansibe, utilizei o **ansible-galaxy** para gerar as estruturas das pastas com o nome de casa role que será executada, utilizei os seguintes módulos: apt, deb822_repository, dpkg_selections, replace, shell, command, file, blockinfile, debug e add_host.
+## Etapa 2: ConfiguraÃ§Ã£o com Ansible
 
-## Estrutura de pastas
+Com a infraestrutura criada, o Ansible instala os requisitos nas instÃ¢ncias e monta o cluster com kubeadm. A estrutura das roles foi gerada com `ansible-galaxy`, e os principais mÃ³dulos usados sÃ£o `apt`, `deb822_repository`, `dpkg_selections`, `replace`, `shell`, `command`, `file`, `blockinfile`, `debug` e `add_host`.
+
+### Estrutura de pastas
 
 ```text
-install-k8s/
-    ??? .ansible.cfg
-    ??? hosts.ini
-    ??? main.yml
-    ??? roles/
-        ??? create-cluster/
-        ?   ??? README.md
-        ?   ??? defaults
-        ?   ?   ??? main.yml
-        ?   ??? handlers
-        ?   ?   ??? main.yml
-        ?   ??? meta
-        ?   ?   ??? main.yml
-        ?   ??? tasks
-        ?   ?   ??? init-cluster.yml
-        ?   ?   ??? main.yml
-        ?   ??? tests
-        ?   ?   ??? inventory
-        ?   ?   ??? test.yml
-        ?   ??? vars
-        ?       ??? main.yml
-        ??? install-k8s/
-        ?   ??? README.md
-        ?   ??? defaults
-        ?   ?   ??? main.yml
-        ?   ??? handlers
-        ?   ?   ??? main.yml
-        ?   ??? meta
-        ?   ?   ??? main.yml
-        ?   ??? tasks
-        ?   ?   ??? install.yml
-        ?   ?   ??? main.yml
-        ?   ??? tests
-        ?   ?   ??? inventory
-        ?   ?   ??? test.yml
-        ?   ??? vars
-        ?       ??? main.yml
-        ??? join-workers/
-            ??? README.md
-            ??? defaults
-            ?   ??? main.yml
-            ??? handlers
-            ?   ??? main.yml
-            ??? meta
-            ?   ??? main.yml
-            ??? tasks
-            ?   ??? join-cluster.yml
-            ?   ??? main.yml
-            ??? tests
-            ?   ??? inventory
-            ?   ??? test.yml
-            ??? vars
-                ??? main.yml
+ansible/install-k8s/
+â”œâ”€â”€ .ansible.cfg
+â”œâ”€â”€ hosts.ini
+â”œâ”€â”€ main.yml
+â””â”€â”€ roles/
+    â”œâ”€â”€ install-k8s/
+    â”‚   â””â”€â”€ tasks/
+    â”‚       â”œâ”€â”€ main.yml
+    â”‚       â””â”€â”€ install.yml
+    â”œâ”€â”€ create-cluster/
+    â”‚   â””â”€â”€ tasks/
+    â”‚       â”œâ”€â”€ main.yml
+    â”‚       â””â”€â”€ init-cluster.yml
+    â””â”€â”€ join-workers/
+        â””â”€â”€ tasks/
+            â”œâ”€â”€ main.yml
+            â””â”€â”€ join-cluster.yml
 ```
 
-### 2.1. Preencha o arquivo de inventário do ansible (hosts.ini) 
+Cada role tambÃ©m contÃ©m as pastas padrÃ£o do `ansible-galaxy` (`defaults`, `handlers`, `meta`, `tests` e `vars`) e um `README.md`.
 
-Com a saída de **output** do "terraform apply" ou a saída do comando "aws ec2 describe-instances", escolha 1 dos IPs para ser o Master e os outros para serem Workers no arquivo de inventário do ansible **hosts.ini**, conforme abaixo:
+### 1. Preencha o inventÃ¡rio (`hosts.ini`)
 
-```text
+Use os IPs exibidos pelo `terraform apply` ou pelo `aws ec2 describe-instances`. Escolha uma instÃ¢ncia para ser o control plane e as outras duas para serem workers:
+
+```ini
 [k8s-master]
-54.88.185.174
+<IP_PUBLICO_MASTER>
 
 [k8s-workers]
-54.172.99.44
-54.242.95.252
+<IP_PUBLICO_WORKER_1>
+<IP_PUBLICO_WORKER_2>
 
 [k8s-workers:vars]
-K8S_MASTER_NODE_IP=172.31.27.140
+K8S_MASTER_NODE_IP=<IP_PRIVADO_MASTER>
 K8S_API_SECURE_PORT=6443
 ```
-Após cadastro dos IPs dos hosts, é hora de carregar a chave SSH para o Agent SSH para que o ansible consiga conectar via SSH nas instâncias da Amazon AWS, e execute as tarefas via Python.
+
+> [!NOTE]
+> Os hosts usam o IP **pÃºblico**, e `K8S_MASTER_NODE_IP` usa o IP **privado** do control plane.
+
+### 2. Carregue a chave SSH
 
 ```bash
-$ eval $(ssh-agent -s)
-$ ssh-add ~/.ssh/ubuntu-ssh-key.pem
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/ubuntu-ssh-key.pem
 ```
+
+### 3. Execute o playbook
+
+A partir da raiz do repositÃ³rio:
 
 ```bash
-$ cd ansible/install-k8s/
-$ $ ansible-playbook -i hosts main.yml
+cd ansible/install-k8s/
+ANSIBLE_CONFIG=.ansible.cfg ansible-playbook -i hosts.ini main.yml
 ```
 
+### O que o playbook faz
 
-## ?? Destruindo o ambiente
+As roles sÃ£o executadas nesta ordem:
 
-No mesmo diretório do Terraform:
+| Ordem | Role | Hosts |
+|---|---|---|
+| 1 | `install-k8s` | todos |
+| 2 | `create-cluster` | control plane |
+| 3 | `join-workers` | workers |
+
+**`install-k8s`**
+
+- Desativa o swap e o remove do `/etc/fstab`
+- Configura os mÃ³dulos do kernel para carregar no boot e os carrega
+- Ajusta os parÃ¢metros `sysctl` e os aplica sem reiniciar
+- Instala o containerd, gera sua configuraÃ§Ã£o em `/etc/containerd` e habilita o cgroup do systemd
+- Adiciona o repositÃ³rio do Kubernetes
+- Instala `kubeadm`, `kubelet` e `kubectl` e fixa suas versÃµes
+
+**`create-cluster`**
+
+- Remove um cluster anterior, caso exista
+- Inicializa o cluster
+- Cria o diretÃ³rio `.kube` e vincula o `admin.conf` a `~/.kube/config`
+- Instala a rede de pods Calico
+- Gera o token e o hash da CA para os workers
+- Guarda o token e o hash em um host temporÃ¡rio (`add_host`)
+
+**`join-workers`**
+
+- Remove uma configuraÃ§Ã£o anterior de cluster, caso exista
+- Adiciona os workers ao cluster
+
+> [!CUIDADO]
+> O playbook remove o cluster existente antes de criar outro. NÃ£o o execute novamente em um cluster com cargas que vocÃª queira preservar.
+
+## Verificando o cluster
+
+Acesse o control plane:
+
+```bash
+ssh -i ~/.ssh/ubuntu-ssh-key.pem ubuntu@<IP_PUBLICO_MASTER>
+```
+
+Depois, execute:
+
+```bash
+sudo systemctl status kubelet   # serviÃ§o do kubelet
+kubectl get nodes               # os 3 nÃ³s devem aparecer como Ready
+kubectl get pods -A -o wide     # pods de todos os namespaces
+```
+
+> [!DICA]
+> Se o `kubectl` nÃ£o encontrar o cluster, use `sudo kubectl --kubeconfig /etc/kubernetes/admin.conf get nodes`.
+
+## SoluÃ§Ã£o de problemas
+
+| Sintoma | O que verificar |
+|---|---|
+| `Permission denied (publickey)` | Se a chave foi carregada (`ssh-add -l`). Tente adicionar `-u ubuntu` ao comando `ansible-playbook` |
+| Timeout na conexÃ£o SSH | O IP pÃºblico atual e a porta 22 no Security Group |
+| Workers nÃ£o entram no cluster | O `K8S_MASTER_NODE_IP` e a porta 6443 no Security Group |
+| NÃ³s em `NotReady` | Os pods do Calico (`kubectl get pods -A`) |
+
+## Destruindo o ambiente
+
+Volte Ã  raiz do repositÃ³rio, onde estÃ£o os arquivos `.tf`, e execute:
 
 ```bash
 terraform destroy
 ```
 
-## ?? Referências
+Se vocÃª criou a chave SSH apenas para este projeto, remova-a tambÃ©m:
 
-- [Instalação do Terraform](https://developer.hashicorp.com/terraform/install)
-- [Instalação do Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html)
-- [Instalação do AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
-- [Autenticação com usuário IAM](https://docs.aws.amazon.com/cli/latest/userguide/cli-authentication-user.html)
-- [Variáveis de ambiente do AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html)
-- [Install kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
-- [Create a cluster with kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
-- [Install Docker as a container runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#docker)
-- [Install Calico for networking](https://docs.tigera.io/calico/latest/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
+```bash
+aws ec2 delete-key-pair --region us-east-1 --key-name ubuntu-ssh-key
+rm -f ~/.ssh/ubuntu-ssh-key.pem
+```
+
+## PrÃ³ximos passos
+
+- [x] Provisionar a infraestrutura com Terraform
+- [x] Criar o cluster com Ansible e kubeadm
+- [ ] Publicar uma aplicaÃ§Ã£o no cluster
+
+## ReferÃªncias
+
+- [InstalaÃ§Ã£o do Terraform](https://developer.hashicorp.com/terraform/install)
+- [InstalaÃ§Ã£o do Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html)
+- [InstalaÃ§Ã£o do AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+- [AutenticaÃ§Ã£o com usuÃ¡rio IAM](https://docs.aws.amazon.com/cli/latest/userguide/cli-authentication-user.html)
+- [VariÃ¡veis de ambiente do AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html)
+- [InstalaÃ§Ã£o do kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
+- [CriaÃ§Ã£o de um cluster com kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
+- [containerd como runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd)
+- [InstalaÃ§Ã£o do Calico](https://docs.tigera.io/calico/latest/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
