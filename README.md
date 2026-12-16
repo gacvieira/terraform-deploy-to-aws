@@ -349,3 +349,8 @@ rm -f ~/.ssh/ubuntu-ssh-key.pem
 - [Criação de um cluster com kubeadm](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
 - [containerd como runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd)
 - [Instalação do Calico](https://docs.tigera.io/calico/latest/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
+
+## Conexão
+
+- **GitHub:** [@gacvieira](https://github.com/gacvieira)
+- **LinkedIn:** [@Glauber Vieira](https://www.linkedin.com/in/glaubervieira/)
