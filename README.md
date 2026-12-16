@@ -322,7 +322,7 @@ kubectl get pods -A -o wide     # pods de todos os namespaces
 Volte à raiz do repositório, onde estão os arquivos `.tf`, e execute:
 
 ```bash
-terraform destroy
+terraform destroy -auto-approve
 ```
 
 Se você criou a chave SSH apenas para este projeto, remova-a também:
