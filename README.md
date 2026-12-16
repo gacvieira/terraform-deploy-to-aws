@@ -178,7 +178,7 @@ Para acessar um servidor:
 ```bash
 ssh -i ~/.ssh/ubuntu-ssh-key.pem ubuntu@<IP_PUBLICO>
 ```
-# Estrutura de pastas do Ansible
+## Estrutura de pastas do Ansible
 
 install-k8s/
     ??? .ansible.cfg
