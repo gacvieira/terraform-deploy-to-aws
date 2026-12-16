@@ -64,10 +64,10 @@ flowchart LR
 
 ### Ambiente local
 
-- Ubuntu 24.04 (nativo ou via WSL)
-- [Terraform](https://developer.hashicorp.com/terraform/install) 1.12
-- [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html) (`ansible-core`) 2.17.14
-- Python 3.10 a 3.12 (exigido pelo `ansible-core` 2.17)
+- Ubuntu 26.04 LTS (nativo ou via WSL)
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.17
+- [Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html) (`ansible-core`) 2.21.5
+- Python 3.14 (exigido pelo `ansible-core` 2.21)
 - [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
 - Git
 
