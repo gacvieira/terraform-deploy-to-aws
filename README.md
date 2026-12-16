@@ -178,13 +178,17 @@ Para acessar um servidor:
 ```bash
 ssh -i ~/.ssh/ubuntu-ssh-key.pem ubuntu@<IP_PUBLICO>
 ```
-## Estrutura de pastas do Ansible
+## ?? Etapa 2: Gestão de configuração com Ansible
 
+Após realizar o deploy da infraestrutura com o Terraform, é hora de realizar as configurações dentro das instancias, instalando os requisitos necessários para rodar um cluster Kubernetes via kubeadm. No Ansibe, utilizei o **ansible-galaxy** para gerar as estruturas das pastas com o nome de casa role que será executada, utilizei os seguintes módulos: apt, deb822_repository, dpkg_selections, replace, shell, command, file, blockinfile, debug e add_host.
+
+## Estrutura de pastas
+
+```text
 install-k8s/
     ??? .ansible.cfg
-    ??? hosts
+    ??? hosts.ini
     ??? main.yml
-    ??? output-ansible.txt
     ??? roles/
         ??? create-cluster/
         ?   ??? README.md
@@ -234,8 +238,32 @@ install-k8s/
             ?   ??? test.yml
             ??? vars
                 ??? main.yml
-
 ```
+
+### 2.1. Preencha o arquivo de inventário do ansible (hosts.ini) 
+
+Com a saída de **output** do "terraform apply" ou a saída do comando "aws ec2 describe-instances", escolha 1 dos IPs para ser o Master e os outros para serem Workers no arquivo de inventário do ansible **hosts.ini**, conforme abaixo:
+
+```text
+[k8s-master]
+54.88.185.174
+
+[k8s-workers]
+54.172.99.44
+54.242.95.252
+
+[k8s-workers:vars]
+K8S_MASTER_NODE_IP=172.31.27.140
+K8S_API_SECURE_PORT=6443
+```
+Após cadastro dos IPs dos hosts, é hora de carregar a chave SSH para o Agent SSH para que o ansible consiga conectar via SSH nas instâncias da Amazon AWS, e execute as tarefas via Python.
+
+```bash
+$ eval $(ssh-agent -s)
+$ ssh-add ~/.ssh/ubuntu-ssh-key.pem
+```
+
+```bash
 $ cd ansible/install-k8s/
 $ $ ansible-playbook -i hosts main.yml
 ```
